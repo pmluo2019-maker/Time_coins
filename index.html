@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>时间金币 · 德鲁克时间三步法</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDECE6; --surface:#FFFFFF; --surface-2:#F6F5F0;
+  --ink:#23211B; --ink-2:#5C594F; --ink-3:#8E8B80;
+  --line:#E2DFD5; --line-2:#D2CEC1;
+  --gold:#C7972F; --gold-hi:#FBEFC9; --gold-lo:#E9CB78; --gold-dk:#8A6A1E;
+  --create:#1F7A66; --sustain:#3D7EA6; --drain:#C25B4E;
+  --c-deep:#1F7A66; --c-learn:#7A9A3A; --c-comm:#3D7EA6;
+  --c-admin:#8A857C; --c-rest:#7C6FB0; --c-sink:#C25B4E;
+  --r:14px; --num:'Space Grotesk',-apple-system,sans-serif;
+  --sans:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--sans); color:var(--ink);
+  background:#D9D7CD;
+  background-image:radial-gradient(120% 60% at 50% -10%, #E5E3D8 0%, #D9D7CD 60%);
+  display:flex; justify-content:center;
+}
+.num{font-family:var(--num); font-feature-settings:"tnum"; letter-spacing:-.01em}
+.app{
+  width:100%; max-width:430px; height:100dvh; position:relative;
+  background:var(--bg); display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:0 24px 60px rgba(40,36,26,.22);
+}
+
+/* ---------- top bar ---------- */
+.statusbar{height:env(safe-area-inset-top,0)}
+.topbar{
+  padding:14px 20px 10px; display:flex; align-items:flex-end; justify-content:space-between;
+  background:var(--bg);
+}
+.brand{display:flex; flex-direction:column; gap:2px}
+.brand .name{font-size:21px; font-weight:600; letter-spacing:.5px; display:flex; align-items:center; gap:8px}
+.brand .coin-mark{
+  width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,var(--gold-hi),var(--gold) 70%,var(--gold-dk));
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4), 0 1px 2px rgba(138,106,30,.4);
+}
+.brand .sub{font-size:11.5px; color:var(--ink-3); letter-spacing:.3px}
+.icon-btn{
+  width:36px;height:36px;border-radius:11px;border:1px solid var(--line);
+  background:var(--surface); display:grid;place-items:center;color:var(--ink-2); cursor:pointer;
+}
+.icon-btn:active{transform:scale(.94)}
+
+/* ---------- scroll area ---------- */
+.scroll{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 16px 100px}
+.scroll.home-pad{padding-bottom:158px}
+.view{display:none; animation:fade .32s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- cards ---------- */
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:16px}
+.card + .card{margin-top:12px}
+.eyebrow{font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-3)}
+
+/* ---------- hero ---------- */
+.hero{display:flex; gap:16px; align-items:center}
+.hero .ring{flex:0 0 auto}
+.hero .meta{flex:1}
+.hero .big{font-size:15px; color:var(--ink-2)}
+.hero .big b{font-family:var(--num); font-size:30px; font-weight:600; color:var(--ink); margin-right:2px}
+.hero .quote{margin-top:6px; font-size:12px; color:var(--ink-3); line-height:1.5}
+.chips-stat{display:flex; gap:8px; margin-top:12px}
+.stat{flex:1; background:var(--surface-2); border-radius:11px; padding:9px 10px; text-align:center}
+.stat .v{font-family:var(--num); font-size:19px; font-weight:600}
+.stat .l{font-size:10.5px; color:var(--ink-3); margin-top:1px}
+
+/* ---------- coin board ---------- */
+.board-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
+.board-head .t{font-size:15px; font-weight:600}
+.board-head .now-time{font-family:var(--num); font-size:13px; color:var(--gold-dk); font-weight:600;
+  background:rgba(199,151,47,.12); padding:3px 8px; border-radius:20px}
+.board{display:grid; grid-template-columns:repeat(7,1fr); gap:9px}
+.coin{
+  width:100%; aspect-ratio:1; border-radius:50%; position:relative; cursor:pointer;
+  transition:transform .15s; border:1px solid transparent;
+}
+.coin:active{transform:scale(.9)}
+.coin.future{background:radial-gradient(circle at 38% 32%,#fff,#efebde); border-color:#e3ddcb; opacity:.5}
+.coin.empty{background:transparent; border:1.5px dashed var(--line-2)}
+.coin.now{
+  background:radial-gradient(circle at 38% 30%,var(--gold-hi),var(--gold) 68%,var(--gold-dk));
+  border-color:var(--gold-dk);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.5);
+  animation:pulse 2.1s infinite;
+}
+.coin.now::after{content:""; position:absolute; inset:36%; border-radius:50%; background:rgba(255,255,255,.85)}
+.coin.logged{box-shadow:inset 0 1px 2px rgba(255,255,255,.35), inset 0 0 0 1px rgba(0,0,0,.06)}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(199,151,47,.5)}
+  70%{box-shadow:0 0 0 11px rgba(199,151,47,0)}
+  100%{box-shadow:0 0 0 0 rgba(199,151,47,0)}
+}
+.legend{display:flex; flex-wrap:wrap; gap:10px 14px; margin-top:16px; padding-top:14px; border-top:1px solid var(--line)}
+.lg{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-2)}
+.lg .dot{width:11px;height:11px;border-radius:50%}
+
+/* ---------- primary button ---------- */
+.btn-primary{
+  width:100%; margin-top:12px; border:none; border-radius:var(--r); cursor:pointer;
+  background:linear-gradient(180deg,#2A2720,#1C1A14); color:#F6EFD9;
+  padding:15px; font-size:15px; font-weight:600; font-family:var(--sans);
+  display:flex; align-items:center; justify-content:center; gap:9px; letter-spacing:.5px;
+}
+.btn-primary:active{transform:scale(.985)}
+.btn-primary .tm{font-family:var(--num); color:var(--gold-lo); font-weight:500}
+
+/* ---------- floating record dock ---------- */
+.record-dock{
+  position:absolute; left:0; right:0; z-index:25; padding:0 16px; pointer-events:none;
+  bottom:calc(64px + env(safe-area-inset-bottom,0));
+}
+.record-dock::before{
+  content:""; position:absolute; left:0; right:0; bottom:-18px; height:84px; z-index:-1;
+  background:linear-gradient(to top, var(--bg) 38%, rgba(237,236,230,0));
+}
+.record-dock .btn-primary{margin-top:0; pointer-events:auto; box-shadow:0 10px 26px rgba(28,25,18,.26)}
+.record-dock.hide{display:none}
+
+/* ---------- AI classify row ---------- */
+.ai-row{display:flex; align-items:center; gap:10px; margin-top:10px}
+.ai-btn{
+  border:1px solid var(--gold); background:rgba(199,151,47,.1); color:var(--gold-dk);
+  border-radius:20px; padding:7px 13px; font-size:12.5px; font-weight:600; font-family:var(--sans);
+  cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+}
+.ai-btn:active{transform:scale(.96)}
+.ai-btn:disabled{opacity:.5}
+.ai-status{font-size:12px; color:var(--ink-3); line-height:1.4}
+.ai-status b{color:var(--gold-dk); font-weight:600}
+.ai-status.spin b{color:var(--ink-2)}
+.catchip .aibadge{
+  position:absolute; top:-7px; right:-6px; background:var(--gold); color:#fff;
+  font-size:9px; font-weight:600; padding:2px 6px; border-radius:8px; letter-spacing:.5px;
+}
+.catchip{position:relative}
+
+/* ---------- today list ---------- */
+.list-head{display:flex; align-items:center; justify-content:space-between; margin:22px 4px 12px}
+.list-head .t{font-size:14px; font-weight:600}
+.list-head .c{font-size:12px; color:var(--ink-3)}
+.entry{display:flex; align-items:center; gap:12px; padding:11px 14px; background:var(--surface);
+  border:1px solid var(--line); border-radius:12px; cursor:pointer; margin-bottom:8px}
+.entry:active{background:var(--surface-2)}
+.entry .time{font-family:var(--num); font-size:13px; color:var(--ink-3); width:42px; flex:0 0 auto}
+.entry .cdot{width:10px;height:10px;border-radius:50%; flex:0 0 auto}
+.entry .body{flex:1; min-width:0}
+.entry .note{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.entry .cat{font-size:11px; color:var(--ink-3); margin-top:1px}
+.entry.miss .note{color:var(--ink-3)}
+
+/* ---------- diagnose ---------- */
+.tierbar{display:flex; height:14px; border-radius:8px; overflow:hidden; margin:14px 0 12px; background:var(--surface-2)}
+.tierbar span{height:100%}
+.tier-legend{display:flex; gap:16px; font-size:12px}
+.tier-legend .ti{display:flex; align-items:center; gap:6px; color:var(--ink-2)}
+.tier-legend .sq{width:11px;height:11px;border-radius:3px}
+.catrow{display:flex; align-items:center; gap:10px; margin-top:13px}
+.catrow .nm{width:74px; flex:0 0 auto; font-size:12.5px; display:flex; align-items:center; gap:7px}
+.catrow .nm .d{width:9px;height:9px;border-radius:50%}
+.catrow .track{flex:1; height:8px; background:var(--surface-2); border-radius:5px; overflow:hidden}
+.catrow .fill{height:100%; border-radius:5px}
+.catrow .val{font-family:var(--num); font-size:12px; color:var(--ink-2); width:46px; text-align:right; flex:0 0 auto}
+.insight{display:flex; gap:12px; align-items:flex-start}
+.insight .ic{width:34px;height:34px;border-radius:10px; flex:0 0 auto; display:grid;place-items:center}
+.insight .tt{font-size:14px; font-weight:600; margin-bottom:3px}
+.insight .dd{font-size:12.5px; color:var(--ink-2); line-height:1.55}
+.qlist{margin-top:6px}
+.qitem{display:flex; gap:10px; padding:11px 0; border-top:1px solid var(--line); font-size:13.5px; line-height:1.5}
+.qitem:first-child{border-top:none}
+.qitem .qn{font-family:var(--num); color:var(--gold-dk); font-weight:600; flex:0 0 auto}
+.qitem .qx{flex:1}
+.qitem .qx em{font-style:normal; color:var(--ink-3); font-size:12px; display:block; margin-top:3px}
+
+/* ---------- review ---------- */
+.rev-sum{background:linear-gradient(165deg,#2A2720,#191711); color:#EDE6D2; border:none}
+.rev-sum .eyebrow{color:rgba(237,230,210,.55)}
+.rev-sum .pct{font-family:var(--num); font-size:46px; font-weight:600; line-height:1; margin:8px 0 2px}
+.rev-sum .pct small{font-size:18px; color:var(--gold-lo); margin-left:4px}
+.rev-sum .remark{font-size:13px; color:rgba(237,230,210,.8); line-height:1.6; margin-top:10px}
+.field{margin-top:14px}
+.field label{font-size:13px; font-weight:600; display:block; margin-bottom:8px}
+.field label span{color:var(--ink-3); font-weight:400; font-size:11.5px; margin-left:4px}
+.field textarea{
+  width:100%; border:1px solid var(--line); border-radius:12px; background:var(--surface-2);
+  padding:12px; font-family:var(--sans); font-size:14px; color:var(--ink); resize:none; line-height:1.5;
+}
+.field textarea:focus{outline:none; border-color:var(--gold); background:#fff}
+.week{display:flex; align-items:flex-end; gap:7px; height:90px; margin-top:14px}
+.week .bar{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end}
+.week .bar .col{width:100%; background:var(--surface-2); border-radius:5px 5px 0 0; position:relative}
+.week .bar .col i{position:absolute; inset:auto 0 0 0; background:var(--create); border-radius:5px 5px 0 0}
+.week .bar.today .col i{background:var(--gold)}
+.week .bar .dl{font-size:10px; color:var(--ink-3)}
+.principle{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:20px;
+  font-size:12px; color:var(--ink-3)}
+.principle b{color:var(--ink-2); font-weight:600}
+.principle .ar{color:var(--line-2)}
+
+/* ---------- tab bar ---------- */
+.tabbar{
+  position:absolute; left:0; right:0; bottom:0; z-index:30;
+  display:flex; background:rgba(237,236,230,.92); backdrop-filter:blur(12px);
+  border-top:1px solid var(--line); padding:8px 0 calc(8px + env(safe-area-inset-bottom,0));
+}
+.tab{flex:1; background:none; border:none; cursor:pointer; display:flex; flex-direction:column;
+  align-items:center; gap:3px; color:var(--ink-3); font-family:var(--sans)}
+.tab svg{width:23px;height:23px}
+.tab .lb{font-size:10.5px}
+.tab.active{color:var(--ink)}
+.tab.active .lb{font-weight:600}
+
+/* ---------- bottom sheet ---------- */
+.scrim{position:absolute; inset:0; background:rgba(28,25,18,.42); z-index:40; opacity:0;
+  pointer-events:none; transition:opacity .3s}
+.scrim.show{opacity:1; pointer-events:auto}
+.sheet{
+  position:absolute; left:0; right:0; bottom:0; z-index:50; background:var(--surface);
+  border-radius:22px 22px 0 0; padding:8px 20px calc(24px + env(safe-area-inset-bottom,0));
+  transform:translateY(102%); transition:transform .34s cubic-bezier(.32,.72,0,1);
+  max-height:90%; overflow-y:auto;
+}
+.sheet.show{transform:translateY(0)}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line-2);margin:6px auto 14px}
+.sheet h3{font-size:17px; font-weight:600; display:flex; align-items:center; gap:9px}
+.sheet h3 .slot-time{font-family:var(--num); font-size:14px; color:var(--gold-dk);
+  background:rgba(199,151,47,.12); padding:3px 9px; border-radius:20px; font-weight:600}
+
+/* mic */
+.mic-wrap{display:flex; flex-direction:column; align-items:center; gap:10px; margin:18px 0 14px}
+.mic{
+  width:76px;height:76px;border-radius:50%; border:none; cursor:pointer; position:relative;
+  background:linear-gradient(180deg,#2A2720,#1A1812); color:var(--gold-lo); display:grid;place-items:center;
+}
+.mic svg{width:30px;height:30px}
+.mic:active{transform:scale(.95)}
+.mic.live{background:linear-gradient(180deg,var(--gold),var(--gold-dk)); color:#fff; animation:miclive 1.4s infinite}
+@keyframes miclive{0%{box-shadow:0 0 0 0 rgba(199,151,47,.5)}70%{box-shadow:0 0 0 16px rgba(199,151,47,0)}100%{box-shadow:0 0 0 0 rgba(199,151,47,0)}}
+.mic-hint{font-size:12.5px; color:var(--ink-3); min-height:18px; text-align:center}
+.note-input{width:100%; border:1px solid var(--line); border-radius:12px; background:var(--surface-2);
+  padding:12px; font-family:var(--sans); font-size:15px; color:var(--ink); resize:none; line-height:1.5; min-height:64px}
+.note-input:focus{outline:none; border-color:var(--gold); background:#fff}
+.sheet .label{font-size:13px; color:var(--ink-2); margin:18px 0 10px; font-weight:600}
+.cats{display:grid; grid-template-columns:repeat(3,1fr); gap:9px}
+.catchip{
+  border:1.5px solid var(--line); background:var(--surface); border-radius:12px; padding:11px 8px;
+  cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; font-family:var(--sans);
+  transition:border-color .15s, background .15s;
+}
+.catchip .d{width:14px;height:14px;border-radius:50%}
+.catchip .n{font-size:12px; color:var(--ink-2)}
+.catchip .tier{font-size:9.5px; color:var(--ink-3)}
+.catchip.sel{border-width:1.5px; background:var(--surface-2)}
+.sheet-actions{display:flex; gap:10px; margin-top:20px}
+.btn-save{flex:1; border:none; border-radius:13px; background:linear-gradient(180deg,#2A2720,#1A1812);
+  color:#F6EFD9; padding:15px; font-size:15px; font-weight:600; font-family:var(--sans); cursor:pointer}
+.btn-save:active{transform:scale(.98)}
+.btn-save:disabled{opacity:.4}
+.btn-del{flex:0 0 auto; border:1px solid var(--line); background:var(--surface); border-radius:13px;
+  color:var(--drain); padding:15px 16px; font-size:14px; font-family:var(--sans); cursor:pointer}
+
+/* settings sheet */
+.set-row{display:flex; align-items:center; justify-content:space-between; padding:15px 0; border-bottom:1px solid var(--line)}
+.set-row .k{font-size:14px}
+.set-row .k em{display:block; font-style:normal; font-size:11.5px; color:var(--ink-3); margin-top:2px}
+.set-row input[type=time]{border:1px solid var(--line); border-radius:10px; padding:8px 10px;
+  font-family:var(--num); font-size:15px; background:var(--surface-2)}
+
+/* toast */
+.toast{position:absolute; left:50%; bottom:96px; transform:translateX(-50%) translateY(12px); z-index:60;
+  background:rgba(28,25,18,.94); color:#F0E9D6; font-size:13px; padding:11px 18px; border-radius:22px;
+  opacity:0; pointer-events:none; transition:.28s; white-space:nowrap}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="statusbar"></div>
+  <div class="topbar">
+    <div class="brand">
+      <div class="name"><span class="coin-mark"></span>时间金币</div>
+      <div class="sub" id="todayLabel">德鲁克 · 记录 → 诊断 → 统一</div>
+    </div>
+    <button class="icon-btn" id="setBtn" aria-label="设置">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+
+  <div class="scroll">
+    <!-- ===== HOME ===== -->
+    <section class="view active" id="view-home">
+      <div class="card hero">
+        <div class="ring" id="heroRing"></div>
+        <div class="meta">
+          <div class="big"><b id="hCreate">0</b>枚有效金币 / 已记录 <span class="num" id="hLogged">0</span></div>
+          <div class="quote">“认识你的时间，是管理有效性的起点。” —— 德鲁克</div>
+          <div class="chips-stat">
+            <div class="stat"><div class="v num" id="sSink">0</div><div class="l">流入黑洞</div></div>
+            <div class="stat"><div class="v num" id="sMiss">0</div><div class="l">漏记</div></div>
+            <div class="stat"><div class="v num" id="sLeft">0</div><div class="l">剩余金币</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="board-head">
+          <div class="t">今日金币盘</div>
+          <div class="now-time" id="nowTime">15:30</div>
+        </div>
+        <div class="board" id="board"></div>
+        <div class="legend">
+          <span class="lg"><span class="dot" style="background:var(--create)"></span>创造</span>
+          <span class="lg"><span class="dot" style="background:var(--sustain)"></span>维持</span>
+          <span class="lg"><span class="dot" style="background:var(--drain)"></span>流失</span>
+          <span class="lg"><span class="dot" style="background:radial-gradient(circle at 38% 32%,var(--gold-hi),var(--gold))"></span>此刻</span>
+          <span class="lg"><span class="dot" style="border:1.5px dashed var(--line-2)"></span>漏记</span>
+        </div>
+      </div>
+
+      <div class="list-head">
+        <div class="t">今日记录</div>
+        <div class="c" id="listCount"></div>
+      </div>
+      <div id="todayList"></div>
+    </section>
+
+    <!-- ===== DIAGNOSE ===== -->
+    <section class="view" id="view-diag">
+      <div class="card">
+        <div class="eyebrow">诊断 · 时间都去哪了</div>
+        <div class="hero" style="margin-top:14px">
+          <div class="ring" id="diagRing"></div>
+          <div class="meta">
+            <div class="big"><b id="dPct">0</b>%</div>
+            <div class="quote" style="margin-top:2px">有效时间占比<br>（创造类金币 / 已记录金币）</div>
+          </div>
+        </div>
+        <div class="tierbar" id="tierbar"></div>
+        <div class="tier-legend">
+          <span class="ti"><span class="sq" style="background:var(--create)"></span>创造 <span class="num" id="tCreate">0</span></span>
+          <span class="ti"><span class="sq" style="background:var(--sustain)"></span>维持 <span class="num" id="tSustain">0</span></span>
+          <span class="ti"><span class="sq" style="background:var(--drain)"></span>流失 <span class="num" id="tDrain">0</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">类别分布</div>
+        <div id="catRows" style="margin-top:6px"></div>
+      </div>
+
+      <div class="card">
+        <div class="insight">
+          <div class="ic" style="background:rgba(194,91,78,.12)">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--drain)" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <div><div class="tt" id="sinkTitle">黑洞</div><div class="dd" id="sinkDesc"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="insight">
+          <div class="ic" style="background:rgba(31,122,102,.12)">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="var(--create)" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+          </div>
+          <div><div class="tt" id="blockTitle">整块时间</div><div class="dd" id="blockDesc"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">德鲁克三问 · 消除时间浪费</div>
+        <div class="qlist" id="qlist"></div>
+      </div>
+    </section>
+
+    <!-- ===== REVIEW ===== -->
+    <section class="view" id="view-rev">
+      <div class="card rev-sum">
+        <div class="eyebrow">今日复盘</div>
+        <div class="pct"><span id="rPct">0</span><small>%</small></div>
+        <div style="font-size:12px;color:rgba(237,230,210,.6)">有效时间占比</div>
+        <div class="remark" id="rRemark"></div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">要事优先 · 为明天定向</div>
+        <div class="field">
+          <label>明天最重要的一件要事 <span>重将来，不重过去</span></label>
+          <textarea id="planKey" rows="2" placeholder="写下唯一一件，明天先做它"></textarea>
+        </div>
+        <div class="field">
+          <label>明天要抛弃的一件事 <span>系统化抛弃</span></label>
+          <textarea id="planDrop" rows="2" placeholder="决定不做什么，和决定做什么同样重要"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">本周有效占比</div>
+        <div class="week" id="week"></div>
+      </div>
+
+      <div class="principle">
+        <b>记录</b><span class="ar">→</span><b>诊断</b><span class="ar">→</span><b>统一</b>
+      </div>
+    </section>
+  </div>
+
+  <!-- floating record dock (home only) -->
+  <div class="record-dock" id="recordDock">
+    <button class="btn-primary" id="recordNow">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>
+      记录此刻 · <span class="tm" id="recTime">15:30</span>
+    </button>
+  </div>
+
+  <!-- tab bar -->
+  <nav class="tabbar">
+    <button class="tab active" data-view="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span class="lb">金币</span>
+    </button>
+    <button class="tab" data-view="diag">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5M4 19h16M8 16v-5M13 16V8M18 16v-3"/></svg>
+      <span class="lb">诊断</span>
+    </button>
+    <button class="tab" data-view="rev">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+      <span class="lb">复盘</span>
+    </button>
+  </nav>
+
+  <!-- scrim + log sheet -->
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="logSheet">
+    <div class="grab"></div>
+    <h3>记录这枚金币 <span class="slot-time" id="sheetTime">15:30–16:00</span></h3>
+    <div class="mic-wrap">
+      <button class="mic" id="micBtn" aria-label="语音录入">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg>
+      </button>
+      <div class="mic-hint" id="micHint">点击说出这半小时在做什么</div>
+    </div>
+    <textarea class="note-input" id="noteInput" placeholder="也可以直接输入…"></textarea>
+    <div class="ai-row">
+      <button class="ai-btn" id="aiBtn">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/></svg>
+        AI 自动归类
+      </button>
+      <span class="ai-status" id="aiStatus"></span>
+    </div>
+    <div class="label">归到哪一类？</div>
+    <div class="cats" id="catGrid"></div>
+    <div class="sheet-actions">
+      <button class="btn-del" id="delBtn" style="display:none">删除</button>
+      <button class="btn-save" id="saveBtn" disabled>保存金币</button>
+    </div>
+  </div>
+
+  <!-- settings sheet -->
+  <div class="sheet" id="setSheet">
+    <div class="grab"></div>
+    <h3>设置作息</h3>
+    <div class="set-row"><div class="k">起床时间<em>第一枚金币从这里开始</em></div><input type="time" id="setWake" value="07:00"></div>
+    <div class="set-row"><div class="k">入睡时间<em>决定你一天有多少枚金币</em></div><input type="time" id="setSleep" value="23:00"></div>
+    <div class="set-row" style="border:none"><div class="k">每日金币总数</div><div class="num" id="setTotal" style="font-size:22px;font-weight:600">34</div></div>
+    <button class="btn-save" id="applySet" style="width:100%;margin-top:14px">应用</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- safe storage (falls back to memory if blocked) ---------- */
+const store = {
+  mem:{},
+  get(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return this.mem[k]??null; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ this.mem[k]=v; } }
+};
+
+/* ---------- model ---------- */
+const CATS = [
+  {id:'deep',  name:'要事·深度', tier:'create',  color:'#1F7A66'},
+  {id:'learn', name:'学习·成长', tier:'create',  color:'#7A9A3A'},
+  {id:'comm',  name:'沟通·协作', tier:'sustain', color:'#3D7EA6'},
+  {id:'admin', name:'日常·事务', tier:'sustain', color:'#8A857C'},
+  {id:'rest',  name:'休息·恢复', tier:'sustain', color:'#7C6FB0'},
+  {id:'sink',  name:'黑洞·分心', tier:'drain',   color:'#C25B4E'},
+];
+const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
+const TIER_NAME = {create:'创造', sustain:'维持', drain:'流失'};
+const TIER_COLOR = {create:'#1F7A66', sustain:'#3D7EA6', drain:'#C25B4E'};
+const NOW_MIN = 15*60 + 30;  // 演示用“此刻”固定为 15:30；上线时改成真实 new Date()
+
+const toMin = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+const span = (w,s)=>{ let sm = s<=w ? s+1440 : s; return sm-w; };
+const fmt = m => `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+
+let S = load();
+
+function load(){
+  const saved = store.get('timeCoins');
+  if(saved && saved.slots) return saved;
+  return seed();
+}
+function seed(){
+  const wake='07:00', sleep='23:00';
+  const slots = buildSlots(wake, sleep);
+  // 一个真实的上午剧本：扎实的深度工作块 + 下午的零散与两枚黑洞
+  const script = ['rest','admin','comm','deep','deep','deep','deep','comm','admin','sink',
+                  'rest','rest','learn','comm','sink','deep', null];
+  const notes  = ['起床·早餐','回邮件·理待办','部门晨会','写决策工具需求文档','写决策工具需求文档',
+                  '梳理金币法交互','梳理金币法交互','对接开发评审','','刷手机',
+                  '午餐','小憩','读《卓有成效的管理者》','回客户消息','刷短视频','打磨原型细节','填周报·杂事'];
+  const nowIdx = nowIndex(wake);
+  slots.forEach((sl,i)=>{
+    if(i<nowIdx){
+      const c = script[i];
+      if(c){ sl.state='logged'; sl.cat=c; sl.note=notes[i]||''; }
+      else { sl.state='empty'; }
+    } else if(i===nowIdx){ sl.state='now'; }
+    else { sl.state='future'; }
+  });
+  return { wake, sleep, slots, plan:{key:'',drop:''}, week:[28,41,33,52,30,46] };
+}
+function buildSlots(wake, sleep){
+  const w=toMin(wake), n=Math.round(span(w,toMin(sleep))/30), out=[];
+  for(let i=0;i<n;i++){ const s=(w+i*30)%1440; out.push({i, s, e:(s+30)%1440, state:'future', cat:null, note:''}); }
+  return out;
+}
+function nowIndex(wake){ return Math.max(0, Math.floor((NOW_MIN - toMin(wake))/30)); }
+function save(){ store.set('timeCoins', S); }
+
+/* ---------- derived ---------- */
+function stats(){
+  const logged = S.slots.filter(s=>s.state==='logged');
+  const create = logged.filter(s=>CAT[s.cat].tier==='create').length;
+  const sustain= logged.filter(s=>CAT[s.cat].tier==='sustain').length;
+  const drain  = logged.filter(s=>CAT[s.cat].tier==='drain').length;
+  const sink   = logged.filter(s=>s.cat==='sink');
+  const miss   = S.slots.filter(s=>s.state==='empty').length;
+  const left   = S.slots.filter(s=>s.state==='future'||s.state==='now').length;
+  const pct    = logged.length? Math.round(create/logged.length*100):0;
+  return {logged, create, sustain, drain, sink, miss, left, pct};
+}
+
+/* ---------- LLM via shared /llm Pages Function (no frontend key) ---------- */
+/* 复用之前项目的代理：所有调用走同源 /llm，密钥在 Pages 环境变量里。
+   下面用通用的 OpenAI 多轮 messages 形态；若你的 /llm 用单轮简写
+   {system, prompt}，把 body 改成 {system, prompt:user, ...} 即可。 */
+const LLM_ENDPOINT = '/llm';
+function extractText(d){
+  if(!d) return '';
+  if(typeof d==='string') return d;
+  if(d.text) return d.text;                                   // 简化代理 {text}
+  if(d.choices && d.choices[0]) return d.choices[0].message?.content || d.choices[0].text || '';  // OpenAI/DeepSeek 透传
+  if(Array.isArray(d.content)) return d.content.map(x=>x.text||'').join('');  // Anthropic 形态
+  if(typeof d.content==='string') return d.content;
+  return '';
+}
+async function llm(system, user, json=false){
+  const body = {
+    model:'deepseek-v4-pro',
+    messages:[{role:'system',content:system},{role:'user',content:user}],
+    temperature:0.2, max_tokens:200,
+  };
+  if(json) body.response_format = {type:'json_object'};
+  const res = await fetch(LLM_ENDPOINT, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  });
+  if(!res.ok) throw new Error('llm '+res.status);
+  return extractText(await res.json()).trim();
+}
+async function predictCat(note){
+  const sys = `你是时间记录助手。根据用户对某半小时活动的描述，判断它属于哪个类别，只返回 JSON，不要多余内容。
+类别：deep=要事·深度(创造)，learn=学习·成长(创造)，comm=沟通·协作(维持)，admin=日常·事务(维持)，rest=休息·恢复(维持)，sink=黑洞·分心(流失)。
+返回格式：{"cat":"<id>","why":"<不超过10字理由>"}`;
+  const raw = await llm(sys, note, true);
+  const obj = JSON.parse(raw.replace(/```json|```/g,'').trim());
+  if(!CAT[obj.cat]) throw new Error('bad cat');
+  return obj;
+}
+let aiSuggest=null;
+async function runPredict(){
+  const note=document.getElementById('noteInput').value.trim();
+  const status=document.getElementById('aiStatus'), btn=document.getElementById('aiBtn');
+  if(!note){ status.className='ai-status'; status.textContent='先说点或写点什么'; return; }
+  status.className='ai-status spin'; status.innerHTML='AI 正在归类…'; btn.disabled=true;
+  try{
+    const obj=await predictCat(note);
+    aiSuggest=obj.cat; picked=obj.cat;
+    status.className='ai-status';
+    status.innerHTML=`AI 建议 <b>${CAT[obj.cat].name}</b>${obj.why?' · '+obj.why:''}，可直接保存或改选`;
+    renderCatGrid(); updateSaveState();
+  }catch(e){
+    status.className='ai-status'; status.textContent='AI 暂不可用，手动选择即可';
+  }finally{ btn.disabled=false; }
+}
+
+/* ---------- ring svg ---------- */
+function ring(pct, color, size=78){
+  const r=size/2-6, c=2*Math.PI*r, off=c*(1-pct/100);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#E9E6DB" stroke-width="7"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="7"
+      stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"
+      transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset .6s"/>
+    <text x="50%" y="50%" text-anchor="middle" dy=".35em" font-family="var(--num)" font-size="${size*.26}" font-weight="600" fill="var(--ink)">${pct}<tspan font-size="${size*.15}">%</tspan></text>
+  </svg>`;
+}
+
+/* ---------- render: home ---------- */
+function renderHome(){
+  const st = stats();
+  document.getElementById('heroRing').innerHTML = ring(st.pct, 'var(--gold)');
+  document.getElementById('hCreate').textContent = st.create;
+  document.getElementById('hLogged').textContent = st.logged.length;
+  document.getElementById('sSink').textContent = st.sink.length;
+  document.getElementById('sMiss').textContent = st.miss;
+  document.getElementById('sLeft').textContent = st.left;
+
+  const nowSlot = S.slots.find(s=>s.state==='now') || S.slots.find(s=>s.state==='future') || S.slots[S.slots.length-1];
+  const nt = fmt(nowSlot.s);
+  document.getElementById('nowTime').textContent = nt;
+  document.getElementById('recTime').textContent = nt;
+
+  // board
+  const board = document.getElementById('board');
+  board.innerHTML='';
+  S.slots.forEach(sl=>{
+    const d=document.createElement('div');
+    d.className='coin '+sl.state;
+    if(sl.state==='logged'){
+      const col=CAT[sl.cat].color;
+      d.style.background=`radial-gradient(circle at 38% 30%, rgba(255,255,255,.5), rgba(255,255,255,0) 62%), ${col}`;
+    }
+    d.title = `${fmt(sl.s)}–${fmt(sl.e)}`;
+    d.onclick=()=>onCoinTap(sl);
+    board.appendChild(d);
+  });
+
+  // today list (logged + now + empty up to now), newest first
+  const items = S.slots.filter(s=>s.state==='logged'||s.state==='empty'||s.state==='now');
+  document.getElementById('listCount').textContent = `${st.logged.length} 枚已记录`;
+  const list=document.getElementById('todayList');
+  list.innerHTML='';
+  items.slice().reverse().forEach(sl=>{
+    const e=document.createElement('div');
+    if(sl.state==='now'){
+      e.className='entry'; e.style.borderColor='var(--gold)';
+      e.innerHTML=`<div class="time">${fmt(sl.s)}</div>
+        <div class="cdot" style="background:radial-gradient(circle at 38% 32%,var(--gold-hi),var(--gold))"></div>
+        <div class="body"><div class="note">此刻 · 点击记录</div><div class="cat">正在度过的金币</div></div>`;
+    } else if(sl.state==='empty'){
+      e.className='entry miss';
+      e.innerHTML=`<div class="time">${fmt(sl.s)}</div>
+        <div class="cdot" style="border:1.5px dashed var(--line-2)"></div>
+        <div class="body"><div class="note">未记录</div><div class="cat">补一笔，别让金币消失</div></div>`;
+    } else {
+      const c=CAT[sl.cat];
+      e.className='entry';
+      e.innerHTML=`<div class="time">${fmt(sl.s)}</div>
+        <div class="cdot" style="background:${c.color}"></div>
+        <div class="body"><div class="note">${sl.note||c.name}</div><div class="cat">${c.name} · ${TIER_NAME[c.tier]}</div></div>`;
+    }
+    e.onclick=()=>onCoinTap(sl);
+    list.appendChild(e);
+  });
+}
+
+function onCoinTap(sl){
+  if(sl.state==='future'){ toast('这是未来的金币，还不能花'); return; }
+  openSheet(sl);
+}
+
+/* ---------- render: diagnose ---------- */
+function renderDiag(){
+  const st=stats();
+  document.getElementById('diagRing').innerHTML = ring(st.pct, TIER_COLOR.create);
+  document.getElementById('dPct').textContent = st.pct;
+  document.getElementById('tCreate').textContent=st.create;
+  document.getElementById('tSustain').textContent=st.sustain;
+  document.getElementById('tDrain').textContent=st.drain;
+
+  const tot=Math.max(1, st.create+st.sustain+st.drain);
+  document.getElementById('tierbar').innerHTML =
+    `<span style="width:${st.create/tot*100}%;background:var(--create)"></span>
+     <span style="width:${st.sustain/tot*100}%;background:var(--sustain)"></span>
+     <span style="width:${st.drain/tot*100}%;background:var(--drain)"></span>`;
+
+  // category rows
+  const counts={}; CATS.forEach(c=>counts[c.id]=0);
+  st.logged.forEach(s=>counts[s.cat]++);
+  const max=Math.max(1,...Object.values(counts));
+  document.getElementById('catRows').innerHTML = CATS.map(c=>{
+    const n=counts[c.id], hrs=(n*0.5);
+    return `<div class="catrow">
+      <div class="nm"><span class="d" style="background:${c.color}"></span>${c.name}</div>
+      <div class="track"><div class="fill" style="width:${n/max*100}%;background:${c.color}"></div></div>
+      <div class="val">${n}枚·${hrs}h</div></div>`;
+  }).join('');
+
+  // sink
+  const sinkHrs=(st.sink.length*0.5);
+  document.getElementById('sinkTitle').textContent=`黑洞 · ${st.sink.length} 枚 / ${sinkHrs} 小时`;
+  document.getElementById('sinkDesc').textContent = st.sink.length
+    ? `今天有 ${st.sink.length} 枚金币流入了分心：${st.sink.map(s=>s.note||fmt(s.s)).join('、')}。把它们换成 1 件要事，有效占比就能提升 ${Math.round(st.sink.length/Math.max(1,st.logged.length)*100)}%。`
+    : '今天没有金币流入黑洞，很难得。';
+
+  // longest consecutive create block
+  let best=0, run=0, bestStart=-1, curStart=-1;
+  S.slots.forEach((s,i)=>{
+    const isC = s.state==='logged' && CAT[s.cat].tier==='create';
+    if(isC){ if(run===0)curStart=i; run++; if(run>best){best=run;bestStart=curStart;} }
+    else run=0;
+  });
+  document.getElementById('blockTitle').textContent = best>=2 ? `整块时间 · 最长 ${(best*0.5)} 小时` : '整块时间';
+  document.getElementById('blockDesc').textContent = best>=3
+    ? `你有一段 ${fmt(S.slots[bestStart].s)}–${fmt(S.slots[bestStart+best-1].e)} 的连续创造时间（${best} 枚金币）。德鲁克说，要事需要整块时间——保护好这种时段。`
+    : (best>0 ? `今天最长的创造时段只有 ${(best*0.5)} 小时，比较零散。试着把要事集中到一个不被打断的整块里。`
+              : '今天还没有连续的创造时段。要事最怕被切碎，先为它留一整块时间。');
+
+  // drucker three questions
+  const cutList = st.sink.map(s=>s.note||fmt(s.s)).join('、') || '暂无';
+  const adminN = counts['admin'];
+  document.getElementById('qlist').innerHTML = `
+    <div class="qitem"><span class="qn">1</span><span class="qx">哪些事根本不必做？<em>可考虑直接砍掉：${cutList}（黑洞 ${st.sink.length} 枚）</em></span></div>
+    <div class="qitem"><span class="qn">2</span><span class="qx">哪些事可以交给别人做？<em>日常事务今天占了 ${adminN} 枚，看看哪些能授权或自动化</em></span></div>
+    <div class="qitem"><span class="qn">3</span><span class="qx">我有没有在浪费别人的时间？<em>回看沟通类金币，哪些会议本可以更短或不开</em></span></div>`;
+}
+
+/* ---------- render: review ---------- */
+function renderRev(){
+  const st=stats();
+  document.getElementById('rPct').textContent=st.pct;
+  // top destination
+  const counts={}; st.logged.forEach(s=>counts[s.cat]=(counts[s.cat]||0)+1);
+  const topId=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+  const top = topId?CAT[topId]:null;
+  document.getElementById('rRemark').textContent = st.logged.length
+    ? `今天最大一笔时间去向是「${top.name}」（${counts[topId]} 枚）。有效占比 ${st.pct}%，黑洞 ${st.sink.length} 枚。明天，先把第一枚金币交给真正的要事。`
+    : '今天还没有记录金币。从记录此刻开始吧。';
+
+  document.getElementById('planKey').value = S.plan.key||'';
+  document.getElementById('planDrop').value = S.plan.drop||'';
+
+  // week (last 6 + today)
+  const data=[...S.week, st.pct];
+  const days=['一','二','三','四','五','六','今'];
+  document.getElementById('week').innerHTML = data.map((v,i)=>`
+    <div class="bar ${i===6?'today':''}">
+      <div class="col" style="height:100%"><i style="height:${v}%"></i></div>
+      <div class="dl">${days[i]}</div>
+    </div>`).join('');
+}
+
+/* ---------- log sheet ---------- */
+let activeSlot=null, picked=null;
+function openSheet(sl){
+  activeSlot=sl; picked=sl.cat||null; aiSuggest=null;
+  document.getElementById('sheetTime').textContent=`${fmt(sl.s)}–${fmt(sl.e)}`;
+  document.getElementById('noteInput').value = sl.note||'';
+  document.getElementById('micHint').textContent='点击说出这半小时在做什么';
+  const st=document.getElementById('aiStatus'); st.className='ai-status'; st.textContent='';
+  document.getElementById('delBtn').style.display = (sl.state==='logged')?'block':'none';
+  renderCatGrid();
+  updateSaveState();
+  showSheet('logSheet');
+}
+function renderCatGrid(){
+  document.getElementById('catGrid').innerHTML = CATS.map(c=>`
+    <div class="catchip ${picked===c.id?'sel':''}" data-cat="${c.id}"
+         style="${picked===c.id?`border-color:${c.color}`:''}">
+      ${aiSuggest===c.id?'<span class="aibadge">AI</span>':''}
+      <span class="d" style="background:${c.color}"></span>
+      <span class="n">${c.name}</span>
+      <span class="tier">${TIER_NAME[c.tier]}</span>
+    </div>`).join('');
+  document.querySelectorAll('#catGrid .catchip').forEach(el=>{
+    el.onclick=()=>{ picked=el.dataset.cat; renderCatGrid(); updateSaveState(); };
+  });
+}
+function updateSaveState(){
+  document.getElementById('saveBtn').disabled = !picked;
+}
+function saveCoin(){
+  if(!picked) return;
+  activeSlot.cat=picked;
+  activeSlot.note=document.getElementById('noteInput').value.trim();
+  activeSlot.state='logged';
+  save(); hideSheets(); renderAll(); toast('金币已入账');
+}
+function deleteCoin(){
+  activeSlot.cat=null; activeSlot.note='';
+  activeSlot.state = (activeSlot.i===nowIndex(S.wake))?'now':'empty';
+  save(); hideSheets(); renderAll(); toast('已清空这枚金币');
+}
+
+/* ---------- voice (Web Speech API, zh-CN) ---------- */
+let recog=null, recognizing=false;
+function buildRecog(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  const r=new SR(); r.lang='zh-CN'; r.continuous=false; r.interimResults=true; return r;
+}
+function toggleVoice(){
+  const btn=document.getElementById('micBtn'), hint=document.getElementById('micHint'), ta=document.getElementById('noteInput');
+  if(recognizing){ try{recog.stop();}catch(e){} return; }
+  recog = buildRecog();
+  if(!recog){ hint.textContent='当前环境不支持语音，请直接输入'; ta.focus(); return; }
+  const base = ta.value ? ta.value+' ' : '';
+  recog.onstart=()=>{ recognizing=true; btn.classList.add('live'); hint.textContent='正在聆听…  再次点击结束'; };
+  recog.onresult=(ev)=>{
+    let txt='';
+    for(let i=ev.resultIndex;i<ev.results.length;i++) txt+=ev.results[i][0].transcript;
+    ta.value = base + txt;
+    updateSaveState();
+  };
+  recog.onerror=(ev)=>{
+    hint.textContent = ev.error==='not-allowed' ? '麦克风未授权，请直接输入' : '没听清，请再说一次或手动输入';
+  };
+  recog.onend=()=>{ recognizing=false; btn.classList.remove('live');
+    if(!document.getElementById('micHint').textContent.includes('未授权') && !document.getElementById('micHint').textContent.includes('不支持'))
+      hint.textContent='说完了？可继续补充或选择类别';
+    if(ta.value.trim()) runPredict(); };
+  try{ recog.start(); }catch(e){ hint.textContent='请直接输入'; }
+}
+
+/* ---------- sheets / nav ---------- */
+function showSheet(id){ document.getElementById('scrim').classList.add('show'); document.getElementById(id).classList.add('show'); }
+function hideSheets(){
+  document.getElementById('scrim').classList.remove('show');
+  document.getElementById('logSheet').classList.remove('show');
+  document.getElementById('setSheet').classList.remove('show');
+  if(recognizing){ try{recog.stop();}catch(e){} }
+}
+function switchTab(view){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.view===view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  const home = view==='home';
+  document.getElementById('recordDock').classList.toggle('hide', !home);
+  document.querySelector('.scroll').classList.toggle('home-pad', home);
+  if(view==='diag') renderDiag(); if(view==='rev') renderRev();
+  document.querySelector('.scroll').scrollTo({top:0,behavior:'smooth'});
+}
+function renderAll(){ renderHome(); }
+
+let toastT;
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1900);
+}
+
+/* ---------- settings ---------- */
+function openSettings(){
+  document.getElementById('setWake').value=S.wake;
+  document.getElementById('setSleep').value=S.sleep;
+  document.getElementById('setTotal').textContent = Math.round(span(toMin(S.wake),toMin(S.sleep))/30);
+  showSheet('setSheet');
+}
+function previewTotal(){
+  const w=document.getElementById('setWake').value, s=document.getElementById('setSleep').value;
+  document.getElementById('setTotal').textContent = Math.round(span(toMin(w),toMin(s))/30);
+}
+function applySettings(){
+  const wake=document.getElementById('setWake').value, sleep=document.getElementById('setSleep').value;
+  const old=S.slots;
+  const fresh=buildSlots(wake,sleep);
+  const nowIdx=nowIndex(wake);
+  fresh.forEach((sl,i)=>{
+    const prev=old[i];
+    if(prev && prev.state==='logged'){ sl.state='logged'; sl.cat=prev.cat; sl.note=prev.note; }
+    else if(i<nowIdx){ sl.state='empty'; }
+    else if(i===nowIdx){ sl.state='now'; }
+    else sl.state='future';
+  });
+  S.wake=wake; S.sleep=sleep; S.slots=fresh;
+  save(); hideSheets(); renderAll(); switchTab('home'); toast('作息已更新');
+}
+
+/* ---------- wire up ---------- */
+document.querySelectorAll('.tab').forEach(t=> t.onclick=()=>switchTab(t.dataset.view));
+document.getElementById('recordNow').onclick=()=>{
+  const sl=S.slots.find(s=>s.state==='now') || S.slots.find(s=>s.state==='future');
+  if(sl) openSheet(sl);
+};
+document.getElementById('scrim').onclick=hideSheets;
+document.getElementById('micBtn').onclick=toggleVoice;
+document.getElementById('aiBtn').onclick=runPredict;
+document.getElementById('noteInput').oninput=updateSaveState;
+document.getElementById('saveBtn').onclick=saveCoin;
+document.getElementById('delBtn').onclick=deleteCoin;
+document.getElementById('setBtn').onclick=openSettings;
+document.getElementById('setWake').onchange=previewTotal;
+document.getElementById('setSleep').onchange=previewTotal;
+document.getElementById('applySet').onclick=applySettings;
+document.getElementById('planKey').onchange=e=>{ S.plan.key=e.target.value; save(); };
+document.getElementById('planDrop').onchange=e=>{ S.plan.drop=e.target.value; save(); };
+
+// header date
+const wd=['日','一','二','三','四','五','六'][new Date().getDay()];
+document.getElementById('todayLabel').textContent =
+  `${new Date().getMonth()+1}月${new Date().getDate()}日 周${wd} · 记录 → 诊断 → 统一`;
+
+document.querySelector('.scroll').classList.add('home-pad');
+renderAll();
+</script>
+</body>
+</html>
